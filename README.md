@@ -1,216 +1,108 @@
-# Llama-3.1-8B-triage-RaiYin: Customer-Message Triage
+# Impostor Survival – Airlock Escape
 
-A fine-tuned Llama 3.1 8B Instruct that reads a customer message from a Malaysian online shop and returns a short triage record.
-Fine-tuned with QLoRA using Unsloth Studio. Built with Llama.
+**Guess the word. Escape the airlock.**
+*Six lives. One word. One escape pod.*
 
-**Model:** [nurinqistino/Llama-3.1-8B-triage-RaiYin on Hugging Face](https://huggingface.co/nurinqistino/Llama-3.1-8B-triage-RaiYin) · **GGUF:** [download](https://huggingface.co/nurinqistino/Llama-3.1-8B-triage-RaiYin-GGUF)
+Impostor Survival is a word-guessing survival game with a cartoon space-impostor theme. You are a crewmate
+trapped on a spaceship. A secret word is hidden behind blanks; every correct letter moves your character
+through the ship from the Cafeteria toward the Escape Pod. Every wrong letter gets you zapped by a cartoon
+laser. Run out of lives, or out of time, and the airlock opens. The rules are decided by the game's Python
+backend; an AI model (OpenAI) is used only to write the optional hint sentence.
 
-## Contents
-- [Overview](#overview)
-- [Results](#results)
-- [Quick start](#quick-start)
-- [Dataset](#dataset)
-- [Training](#training)
-- [Evaluation](#evaluation)
-- [Repository structure](#repository-structure)
-- [Limitations](#limitations)
-- [License](#license)
+---
 
-## Overview
-A shop gets many customer messages, and someone has to decide which ones need a person first. This model reads one message (English, Malay or mixed) and labels its topic, how urgent it is, and whether a person must answer. The fine-tune makes it follow the shop's labelling rules and answer with only JSON, which the base model does not do reliably.
+## Play the game (players)
 
-**Input**
-```
-My parcel never arrived and I was charged twice.
-```
+> **Download, run, install, play.** No Python, Node.js, Docker or database to set up.
 
-**Output**
-```json
-{"category": "delivery", "urgency": "medium", "needs_human": false}
-```
+1. **Download** the installer for your system from the
+   **[Releases page](https://github.com/nurinqistino99/impostor-survival/releases/latest)**:
 
-| Field | Values |
+   | System | File |
+   |---|---|
+   | Windows 10 / 11 (64-bit) | `ImpostorSurvival-Setup-<version>.exe` |
+   | Linux (64-bit, Ubuntu 22.04+ / Debian 12+) | `ImpostorSurvival-<version>.AppImage` |
+
+2. **Run it.**
+   - *Windows:* double-click the `.exe`, then **Next**, **Install**, **Finish**. The installer is not code-signed, so
+     Windows may show **"Windows protected your PC"**: click **More info**, then **Run anyway**.
+   - *Linux:* right-click the `.AppImage` → **Properties** → **Permissions** → tick **Allow executing file as
+     program** (or run `chmod +x ImpostorSurvival-*.AppImage`), then double-click it.
+3. **Open the game** from the Start menu or the desktop icon (Windows), or by double-clicking the AppImage (Linux).
+   A small window opens (keep it open while you play) and your browser opens the game at `http://127.0.0.1:8401`.
+4. **First time only:** a **Game setup** pop-up appears before the login page.
+   - Paste **your own OpenAI API key** ([where do I get a key?](https://platform.openai.com/api-keys)) and press
+     **Test key**. **Save and play** unlocks when the test passes.
+   - *Optional:* add an email address and an **app password** if you want **Forgot password** to work
+     (Gmail: Google Account → Security → 2-Step Verification → App passwords). Press **Test email**.
+   - Or press **Skip email**. The game works fully, but a forgotten password cannot be recovered.
+
+   ![Game setup pop-up](docs/setup-popup.png)
+
+5. **Create an account and play.** You can also press **Play as Guest** to try one mission without an account.
+
+### Rules
+
+- A secret English word (4–12 letters) is chosen; you see its **category** and the blanks.
+- You have **6 lives** and a **3-minute countdown** per mission.
+- **Guess a letter:** a correct letter opens every matching blank. A wrong letter costs **1 life**.
+  Guessing a letter twice is refused and costs nothing.
+- **Guess the full word:** right = instant win. Wrong = **2 lives**.
+- **Scan** (once per mission): pick a letter and learn how many times it appears. No life cost, −100 points on a win.
+- **Hint** (once, after 2 wrong guesses): a one-sentence clue written by the AI. Costs 1 life if you have more than 1.
+- **Sabotage:** after a wrong guess, one random letter may be locked until your next move (red lights).
+- **Ship map:** Cafeteria → Reactor → Electrical → Navigation → Airlock → Escape Pod. Your character walks forward
+  as you open letters and never walks back.
+- **Win:** open every letter or guess the word. **Lose:** lives reach 0 or the countdown reaches 0.
+- **Score on a win:** `100 × lives left + 50 × letters still hidden before the winning move − 100 if Scan was used + 2 × seconds left`.
+  A loss or an abandoned mission scores 0.
+- Guests get **one** mission, no Player ID, no leaderboard place and no achievements. Create an account to keep playing.
+
+### Controls
+
+| Key | Action |
 |---|---|
-| `category` | delivery, refund_return, product_fault, payment_billing, account_access, general_enquiry |
-| `urgency` | low, medium, high |
-| `needs_human` | true, false |
+| **A–Z** | Guess a letter (or click the on-screen keyboard) |
+| **Enter** | Guess the full word typed in the word box |
+| **Esc** | Pause menu (Resume, Sound, How to play, Exit to Lobby, Abandon) |
+| **F11** | Full screen (browser) |
 
-## Results
-Final model score: **78%** (all three fields correct).
+### What it costs you
 
-Measured on <number> held-out examples that were not used in training.
+The OpenAI key is **yours** and OpenAI charges **your** account. The game calls the model (`gpt-6-luna`) only for the
+Hint, at most once per mission. Measured average: **about $0.000088 per game**, i.e. under one US cent per 100 games
+(see [`submission/cost_report.md`](submission/cost_report.md)). A Hint takes about 2.6 seconds to appear.
 
-| Model | All three correct | Category | Urgency | needs_human recall | JSON only |
-|---|---|---|---|---|---|
-| Llama 3.1 8B Instruct (untuned) | <>% | <>% | <>% | <>% | <>% |
-| **Llama-3.1-8B-triage-RaiYin** | 78% | <>% | <>% | <>% | <>% |
+### Where your data lives
 
-We also built our own test set of 180 messages (120 standard, 60 hard) so we could compare runs on the same examples. Hard cases are Malay, two issues in one message, sarcasm, and messages that give orders to the model.
-
-## Quick start
-Use the system prompt in [`data/system_prompt.txt`](data/system_prompt.txt) and temperature 0.
-
-### Download
-```bash
-pip install -U huggingface_hub
-hf download nurinqistino/Llama-3.1-8B-triage-RaiYin --local-dir model
-```
-
-### Option 1: Python with Unsloth
-```python
-from unsloth import FastLanguageModel
-
-model, tokenizer = FastLanguageModel.from_pretrained("model", max_seq_length=4096, load_in_4bit=True)
-FastLanguageModel.for_inference(model)
-
-messages = [
-    {"role": "system", "content": open("data/system_prompt.txt", encoding="utf-8").read().strip()},
-    {"role": "user", "content": "My parcel never arrived and I was charged twice."},
-]
-inputs = tokenizer.apply_chat_template(messages, add_generation_prompt=True, return_tensors="pt").to(model.device)
-output = model.generate(input_ids=inputs, max_new_tokens=64, do_sample=False)
-print(tokenizer.decode(output[0][inputs.shape[1]:], skip_special_tokens=True))
-```
-
-### Option 2: Ollama
-Download the GGUF file and its `Modelfile` from the GGUF repository, then:
-```bash
-hf download nurinqistino/Llama-3.1-8B-triage-RaiYin-GGUF --local-dir gguf
-cd gguf
-ollama create triage -f Modelfile
-ollama run triage "My parcel never arrived and I was charged twice."
-```
-The `Modelfile` we used is in [`serving/`](serving/).
-
-### Requirements
-| Option | Hardware | Tested version |
+| | Windows | Linux |
 |---|---|---|
-| Unsloth | NVIDIA GPU, 16 GB VRAM | Tested on a Colab T4 |
-| Ollama | CPU or GPU, about 18 GB memory (the F16 file is 16 GB) | <version> |
+| Settings (`settings.json`: key, optional email) | `%APPDATA%\ImpostorSurvival\` | `~/.config/impostor-survival/` |
+| Game database (`impostor.db`: accounts, games, leaderboard) | same folder | same folder |
 
-## Dataset
+The settings file is readable only by your user. The key never leaves your computer except to call OpenAI,
+and the browser only ever sees it masked (`••••abcd`). Updating the game keeps your data.
 
-| Split | File | Examples | Source | Languages |
-|---|---|---|---|---|
-| Train | `data/finalized_datasets.jsonl` | 490 | Class data plus rows we added | English, Malay |
-| Evaluation (ours) | `data/finalized_eval_datasets.jsonl` | 180 | Written by us | English, Malay |
-| Test (class) | `data/test_raw.jsonl` | 50 | Class data | English, Malay |
+### Uninstall
 
-**Label distribution (training set)**
+- *Windows:* Settings → Apps → **Impostor Survival** → Uninstall (or Start menu → Uninstall Impostor Survival).
+  It asks **"Also remove my data?"**; the default is **No**.
+- *Linux:* delete the `.AppImage`. To remove your data too: `rm -rf ~/.config/impostor-survival`.
 
-| urgency: low | medium | high | needs_human: true | false |
-|---|---|---|---|---|
-| 156 | 225 | 109 | 175 | 315 |
+### Troubleshooting
 
-Categories in the training set: refund_return 96, delivery 82, product_fault 81, payment_billing 81, general_enquiry 79, account_access 71.
-
-**Format.** The training and evaluation files use chat format (system, user, assistant). `data/eval_v1_test.jsonl` holds the same 180 evaluation messages in the plain format that `auto_eval.py` reads:
-```json
-{"id": "E001", "message": "...", "category": "delivery", "urgency": "low", "needs_human": false, "slice": "standard"}
-```
-
-- **Collection and labelling:** the 157 rows in `train_raw.jsonl` are class data. The other rows were added over several rounds. They were drafted with AI help, then checked by us against the labelling guide.
-- **Cleaning:** we removed duplicate messages, checked that high urgency is always `needs_human: true` and low is always `false`, and checked that no training message appears in either test set.
-- **Labelling rules:** the same rules as the class guide (category, urgency and `needs_human`). See [`data/NOTES.md`](data/NOTES.md).
-- **Data licence:** class data is from this course. Our own rows are CC BY 4.0.
-
-## Training
-
-### Method and justification
-**Chosen method:** QLoRA (supervised fine-tuning with a 4-bit base model).
-
-| Option considered | For | Against | Chosen? |
-|---|---|---|---|
-| Full fine-tuning | Can change the whole model | Needs far more memory, and easy to overfit 490 examples | No |
-| LoRA | Small adapter, fast | Base model in 16-bit uses more memory | No |
-| QLoRA | Fits in 16 GB VRAM, small adapter, fast | Slight quality loss from the 4-bit base | **Yes** |
-
-**Why this method:** the task has a short, fixed output and we had about 500 examples and one 16 GB GPU. QLoRA trains in a few minutes on that card and the adapter is small enough to share.
-
-**Base model and why:** Llama 3.1 8B Instruct. It already follows instructions, it handles some Malay, and it is small enough to run locally.
-
-**Evidence:** across our rounds, adding examples that target hard cases (Malay, repeat contact, refunds near 14 days) raised the needs_human recall and the hard-case score. We would pick full fine-tuning only with a much larger dataset and more memory.
-
-### Settings
-
-| Setting | Value |
+| Problem | Fix |
 |---|---|
-| Base model | unsloth/Llama-3.1-8B-Instruct |
-| Method | QLoRA, trained on the assistant answer |
-| Quantisation during training | 4-bit |
-| Tool | Unsloth Studio |
-| Epochs / steps | 3 epochs, 186 steps |
-| Learning rate | 2e-4 (linear schedule) |
-| Batch size | 2, gradient accumulation 4 (effective 8) |
-| Adapter settings | rank 32, alpha 32, dropout 0, all linear layers (q, k, v, o, gate, up, down) |
-| Optimizer | AdamW 8-bit, weight decay 0.001 |
-| Max sequence length | 2048 |
-| Hardware | NVIDIA GeForce RTX 5080, 16 GB VRAM |
-| Training time | <> |
+| The page does not open | Look at the game window: it shows the address (for example `http://127.0.0.1:8402`). Open it in your browser. |
+| "Port in use" / a different port | Normal: the game picks a free port if 8401 is busy. Close older game windows to get 8401 back. |
+| Key rejected | Press **Test key** again with a working key; check you have credit at platform.openai.com → Billing. |
+| I want to change my key or email | In the game: **Settings → Game setup → Change key or email**. |
+| "Password reset is off" | You skipped email. Add an email and app password in **Settings → Game setup**. |
+| Windows blocked the installer | Click **More info → Run anyway** (the installer is not code-signed). |
 
-Screenshots of the settings are in [`config/`](config/).
+---
 
-### Training curves
-| Training loss | Evaluation loss |
-|---|---|
-| ![Training loss](assets/train_loss.png) | ![Evaluation loss](assets/eval_loss.png) |
+## For developers
 
-Training loss drops fast in the first 40 steps, from about 0.4 to under 0.1, and ends near 0.02. Evaluation loss falls from about 0.064 to about 0.015 with a small bump around step 110, and does not rise at the end, so we saw no clear overfitting. All four graphs are in [`assets/training_graphs.png`](assets/training_graphs.png).
-
-### Reproduce
-```bash
-git clone https://github.com/<your-name>/<repo>.git
-cd <repo>
-pip install -r requirements.txt
-```
-Training was done in Unsloth Studio, not a script. In the Train tab:
-1. Choose `unsloth/Llama-3.1-8B-Instruct`, method QLoRA.
-2. Upload `data/finalized_datasets.jsonl` as the dataset.
-3. Set the values in the Settings table above.
-4. Start training, then export the LoRA adapter (and the GGUF if you want Ollama).
-
-## Evaluation
-```bash
-python tools/auto_eval.py --test data/eval_v1_test.jsonl --ollama triage --out results
-```
-To compare with the untuned model, run the same command on `llama3.1:8b`, save its predictions, and pass them with `--base-pred`. The report and predictions are in [`results/`](results/).
-
-**Error analysis**
-
-| Message | Expected | Predicted | Why |
-|---|---|---|---|
-| <> | <> | <> | <> |
-| <> | <> | <> | <> |
-
-## Repository structure
-```
-.
-├── README.md
-├── LICENSE
-├── requirements.txt
-├── assets/       training graphs
-├── config/       training settings (screenshots)
-├── data/         datasets and system prompt
-├── tools/        evaluation scripts (auto_eval.py, score.py)
-├── serving/      Modelfile
-└── results/      predictions and reports
-```
-
-## Limitations
-- Hard cases are the weakest part, such as two issues in one message, sarcasm and Malay slang.
-- The training set is small (490 rows), so unusual wording can fool it.
-- Malay and mixed-language messages were seen less often than English ones.
-- It can miss a case that needs a person, so a human should review its output.
-- Not for decisions without human review. A wrong urgency could delay help for a customer with a real safety or fraud problem.
-- Trained and tested on made-up shop messages only.
-
-## License
-- Code: MIT (see `LICENSE`).
-- Model: built on Llama 3.1 and subject to the [Llama 3.1 Community License](https://github.com/meta-llama/llama-models/blob/main/models/llama3_1/LICENSE). **Built with Llama.** A copy of the licence and a `Notice` file are in the Hugging Face repository.
-- Data: class data from this course; our own rows are CC BY 4.0.
-
-## Acknowledgements
-Unsloth and Hugging Face TRL, and the Llama 3.1 team at Meta.
-
-## Authors
-Nurin Qistina ([@nurinqistino](https://github.com/nurinqistino))
+See **[DEVELOPING.md](DEVELOPING.md)** (run from source, tests, installers, pull requests) and
+**[ARCHITECTURE.md](ARCHITECTURE.md)** (how the page talks to the backend).
