@@ -1,0 +1,2 @@
+# The backend lives in backend/. Developers: pip install -r backend/requirements-dev.txt
+-r backend/requirements.txt
