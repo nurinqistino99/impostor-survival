@@ -7,6 +7,7 @@ const { t } = useI18n()
 useHead({ title: () => t('auth.login_title') })
 const api = useApi()
 const { alert, auth, errorText, mascot, guestBusy, nextPath, playGuest } = useAuthForm()
+const { resetEnabled } = useSetup()
 
 const identifier = ref('')
 const password = ref('')
@@ -56,8 +57,11 @@ async function submit() {
         <input v-model="remember" type="checkbox" class="h-4 w-4 accent-fuchsia-500" />
         {{ t('auth.remember') }}
       </label>
-      <NuxtLink to="/forgot-password" class="text-sky-300 hover:underline">{{ t('auth.lost_code') }}</NuxtLink>
+      <NuxtLink v-if="resetEnabled" to="/forgot-password" class="text-sky-300 hover:underline">{{ t('auth.lost_code') }}</NuxtLink>
     </div>
+    <p v-if="!resetEnabled" class="rounded-lg border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-xs text-amber-100">
+      {{ t('setup.reset_off') }}
+    </p>
     <button v-ripple type="submit" class="btn btn-primary w-full py-3" :disabled="pending">
       {{ pending ? t('auth.boarding') : t('auth.login_button') }}
     </button>

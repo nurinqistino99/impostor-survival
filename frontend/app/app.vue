@@ -4,7 +4,9 @@ import { taglineFor } from '~/utils/constants'
 
 const auth = useAuthStore()
 const { locale, setLocale } = useI18n()
+const setup = useSetup()
 useMotionClasses()
+onMounted(() => void setup.ensure())
 
 useHead(() => ({
   htmlAttrs: { lang: locale.value },
@@ -28,5 +30,6 @@ watch(
       <NuxtPage />
     </NuxtLayout>
     <ToastHost />
+    <SetupModal />
   </div>
 </template>

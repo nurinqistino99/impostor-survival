@@ -65,6 +65,7 @@ def open_browser_when_ready(url: str, port: int) -> None:
 
 def main() -> int:
     os.environ.setdefault("APP_MODE", "desktop")
+    os.environ.setdefault("IMPOSTOR_NO_DOTENV", "1")
     port = pick_port(int(os.environ.get("PORT", PREFERRED_PORT)))
     base = f"http://127.0.0.1:{port}"
     os.environ["CORS_ORIGINS"] = f"{base},http://localhost:{port}"

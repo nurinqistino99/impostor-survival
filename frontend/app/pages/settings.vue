@@ -17,6 +17,8 @@ const errorText = useErrorText()
 const sound = useSound()
 
 const tab = ref<Tab>('identity')
+const setup = useSetup()
+onMounted(() => void setup.refresh())
 const tutorialOpen = ref(false)
 const tabs: Tab[] = ['identity', 'security', 'audio', 'danger']
 const flash = ref(0)
@@ -225,6 +227,17 @@ const anyDirty = computed(() => usernameDirty.value || lookDirty.value || audioD
     </header>
 
     <CrewIdCard :flash="flash" />
+
+    <section v-if="setup.status.value?.desktop" class="glass flex flex-wrap items-center gap-4 p-4" :aria-label="t('setup.card_title')">
+      <div class="flex-1 text-sm">
+        <p class="font-display font-bold">⚙ {{ t('setup.card_title') }}</p>
+        <p class="text-white/70">
+          {{ t('setup.card_key', { hint: setup.status.value?.key_hint ?? '—', model: setup.status.value?.model ?? '' }) }}
+          · {{ setup.status.value?.reset_enabled ? t('setup.card_email_on', { email: setup.status.value?.email ?? '' }) : t('setup.card_email_off') }}
+        </p>
+      </div>
+      <button class="btn btn-ghost btn-sm" @click="setup.open.value = true">{{ t('setup.card_button') }}</button>
+    </section>
 
     <div class="grid gap-6 md:grid-cols-[220px_1fr]">
       <div class="flex gap-2 overflow-x-auto md:flex-col" role="tablist" :aria-label="t('settings.title')">

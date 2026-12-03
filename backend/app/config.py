@@ -141,7 +141,8 @@ class Settings:
     def from_env(cls) -> "Settings":
         """One loader for everyone: environment variables first (developers),
         then the player's settings.json (installed game), then defaults."""
-        load_dotenv(BACKEND_DIR / ".env")
+        if not os.environ.get("IMPOSTOR_NO_DOTENV"):
+            load_dotenv(BACKEND_DIR / ".env")
         file_values = {k: str(v) for k, v in paths.read_settings_file().items() if k in SETTINGS_FILE_KEYS}
 
         def e(name: str, default: str | None = None) -> str | None:

@@ -16,6 +16,7 @@ interface MoveResponse {
   game: GameView
   events: MoveEvent[]
   achievements_unlocked: { code: string; name: string; description: string }[]
+  ai_warning?: 'key_rejected' | 'key_no_credit'
 }
 type Pose = 'idle' | 'hit' | 'happy' | 'walk'
 type Overlay = null | 'won' | 'lost' | 'abandoned'
@@ -28,6 +29,7 @@ const toast = useToastStore()
 const api = useApi()
 const errorText = useErrorText()
 const sound = useSound()
+const setup = useSetup()
 
 const gameId = computed(() => String(route.params.id))
 const game = ref<GameView | null>(null)
@@ -210,6 +212,11 @@ async function apply(res: MoveResponse) {
       scanPopup.value = { letter: main.input, count: Number(main.result.count ?? 0) }
       timers.push(setTimeout(() => (scanPopup.value = null), 3500))
     } else if (main.action === 'hint') {
+      if (res.ai_warning) {
+        toast.error(t(`setup.codes.${res.ai_warning}`))
+        await setup.refresh()
+        setup.open.value = true
+      }
       sound.ping()
       hintOpen.value = true
       if (Number(main.result.life_cost ?? 0) > 0) sound.thud()
