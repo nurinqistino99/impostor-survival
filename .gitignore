@@ -1,0 +1,35 @@
+# secrets
+.env
+*.env.local
+settings.json
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+
+# local data and reports
+*.db
+*.sqlite3
+reports/
+
+# node / nuxt
+node_modules/
+.nuxt/
+.output/
+.data/
+
+# build output and installers
+build/
+dist/
+*.exe
+*.AppImage
+*.deb
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
