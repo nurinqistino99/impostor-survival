@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Impostor Survival
+Comment=Guess the word. Escape the airlock.
+Exec=AppRun
+Icon=impostor-survival
+Terminal=false
+Categories=Game;

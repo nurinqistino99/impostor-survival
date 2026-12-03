@@ -1,0 +1,16 @@
+#!/bin/sh
+# AppImage entry: run the game in a terminal window so closing it stops the game.
+HERE="$(dirname "$(readlink -f "$0")")"
+BIN="$HERE/usr/bin/ImpostorSurvival/ImpostorSurvival"
+if [ -t 1 ]; then
+  exec "$BIN" "$@"
+fi
+for term in x-terminal-emulator gnome-terminal konsole xfce4-terminal xterm; do
+  if command -v "$term" >/dev/null 2>&1; then
+    case "$term" in
+      gnome-terminal) exec gnome-terminal --wait -- "$BIN" "$@" ;;
+      *) exec "$term" -e "$BIN" "$@" ;;
+    esac
+  fi
+done
+exec "$BIN" "$@"

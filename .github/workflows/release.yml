@@ -1,0 +1,86 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Version from tag
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}".TrimStart("v")
+          if (-not ($v -match '^\d')) { $v = "0.0.0-dev" }
+          "VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Backend tests
+        shell: pwsh
+        run: |
+          python -m pip install -r backend/requirements-dev.txt
+          cd backend; python -m pytest -q
+      - name: Build Windows installer
+        shell: pwsh
+        run: .\installer\build_windows.ps1 -Version $env:VERSION
+      - name: Check no key inside
+        shell: pwsh
+        run: |
+          $hit = Select-String -Path "dist\*.exe" -Pattern "sk-[A-Za-z0-9_-]{20,}" -List
+          if ($hit) { throw "An API key was found inside the installer" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: dist/*.exe
+
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Version from tag
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          case "$v" in [0-9]*) ;; *) v="0.0.0-dev" ;; esac
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+      - name: Build AppImage
+        run: bash installer/build_linux.sh "$VERSION"
+      - name: Check no key inside
+        run: |
+          if grep -a -E -q "sk-[A-Za-z0-9_-]{20,}" dist/*.AppImage; then echo "API key found"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-installer
+          path: dist/*.AppImage
+
+  release:
+    needs: [windows, linux]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/windows-installer/*.exe
+            artifacts/linux-installer/*.AppImage
+          generate_release_notes: true
