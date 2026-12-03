@@ -7,6 +7,7 @@ from sqlalchemy import create_engine, event, select, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
+from . import dbtriggers
 from .constants import ACHIEVEMENTS
 from .models import Achievement, Base
 
@@ -28,6 +29,8 @@ class Database:
 
     def create_all(self) -> None:
         Base.metadata.create_all(self.engine)
+        with self.engine.begin() as conn:
+            dbtriggers.install(conn)
         with self.session() as s:
             seed_achievements(s)
             s.commit()

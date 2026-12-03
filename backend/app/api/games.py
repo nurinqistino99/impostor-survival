@@ -139,7 +139,11 @@ def hint(
     limiter: RateLimiter = Depends(get_limiter),
     provider: HintProvider = Depends(get_hint_provider),
 ) -> dict:
-    return _move("hint", None, game_id, owner, db, settings, limiter, provider)
+    result = _move("hint", None, game_id, owner, db, settings, limiter, provider)
+    problem = getattr(provider, "last_error", None)
+    if problem in ("key_rejected", "key_no_credit"):
+        result["ai_warning"] = problem
+    return result
 
 
 @router.post("/{game_id}/abandon")

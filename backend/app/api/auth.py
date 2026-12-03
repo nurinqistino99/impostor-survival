@@ -130,6 +130,8 @@ def forgot_password(
     mailer: Mailer = Depends(get_mailer),
 ) -> dict:
     ip = client_ip(request)
+    if not settings.reset_enabled:
+        raise ApiError(409, "reset_disabled", "Password reset is off. Add an email in Settings.")
     verify_turnstile(settings, body.turnstile_token, ip)
     accounts.forgot_password(db, settings, limiter, mailer, email=body.email, ip=ip)
     return {

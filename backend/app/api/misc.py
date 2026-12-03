@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 
 from ..constants import CATEGORIES_NOTE, CHARACTERS, MALAY_TAGLINE, PRIMARY_TAGLINE, SECONDARY_TAGLINE
 from ..db import Database
-from ..deps import Owner, get_database, get_session, optional_user
+from ..config import Settings
+from ..deps import Owner, get_database, get_session, get_settings, optional_user
 from ..engine.words import CATEGORIES
 from ..services.leaderboard import leaderboard
 
@@ -36,8 +37,10 @@ def get_leaderboard(
 
 
 @router.get("/meta")
-def meta() -> dict:
+def meta(settings: Settings = Depends(get_settings)) -> dict:
     return {
+        "desktop": settings.is_desktop,
+        "reset_enabled": settings.reset_enabled,
         "taglines": {"primary": PRIMARY_TAGLINE, "secondary": SECONDARY_TAGLINE, "ms": MALAY_TAGLINE},
         "characters": list(CHARACTERS),
         "categories": list(CATEGORIES),

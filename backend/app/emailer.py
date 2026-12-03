@@ -43,6 +43,37 @@ TEMPLATES: dict[str, dict[str, tuple[str, str]]] = {
 }
 
 
+SMTP_PRESETS: dict[str, tuple[str, int]] = {
+    "gmail.com": ("smtp.gmail.com", 587),
+    "googlemail.com": ("smtp.gmail.com", 587),
+    "outlook.com": ("smtp-mail.outlook.com", 587),
+    "hotmail.com": ("smtp-mail.outlook.com", 587),
+    "live.com": ("smtp-mail.outlook.com", 587),
+    "msn.com": ("smtp-mail.outlook.com", 587),
+    "yahoo.com": ("smtp.mail.yahoo.com", 587),
+    "ymail.com": ("smtp.mail.yahoo.com", 587),
+}
+
+
+def guess_smtp(address: str) -> tuple[str, int] | None:
+    domain = address.rsplit("@", 1)[-1].strip().lower()
+    return SMTP_PRESETS.get(domain)
+
+
+def send_test_email(host: str, port: int, user: str, password: str, starttls: bool = True) -> None:
+    """Send one test message from the address to itself. Raises on failure."""
+    msg = EmailMessage()
+    msg["From"] = user
+    msg["To"] = user
+    msg["Subject"] = "Impostor Survival: test email"
+    msg.set_content("Your email settings work. Forgot password is now on.\n\n" + PRIMARY_TAGLINE)
+    with smtplib.SMTP(host, port, timeout=15) as smtp:
+        if starttls:
+            smtp.starttls()
+        smtp.login(user, password)
+        smtp.send_message(msg)
+
+
 def render(template: str, language: str, **values: str) -> tuple[str, str]:
     lang = language if language in TEMPLATES else "en"
     subject, body = TEMPLATES[lang][template]
@@ -61,6 +92,9 @@ class Mailer:
         msg["To"] = to
         msg["Subject"] = subject
         msg.set_content(body)
+        if self.settings.email_mode == "off":
+            log.info("email not sent: password reset is off (template=%s)", template)
+            return
         if self.settings.email_mode != "smtp":
             self.outbox.append(msg)
             print(f"\n[EMAIL_MODE=dev] To: {to}\nSubject: {subject}\n\n{body}\n", flush=True)

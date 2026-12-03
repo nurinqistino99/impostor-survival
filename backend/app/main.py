@@ -9,7 +9,12 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from .api import auth, games, guest, misc, users
+from pathlib import Path
+
+from fastapi.responses import FileResponse
+
+from . import paths
+from .api import auth, games, guest, misc, setup, users
 from .config import Settings
 from .constants import PRIMARY_TAGLINE
 from .db import Database
@@ -62,13 +67,13 @@ def create_app(
     settings.validate()
     configure_logging(settings)
 
-    docs = None if settings.is_production else "/docs"
+    docs = "/docs" if settings.docs_enabled else None
     app = FastAPI(
         title="Impostor Survival API",
         description=PRIMARY_TAGLINE,
         docs_url=docs,
         redoc_url=None,
-        openapi_url=None if settings.is_production else "/openapi.json",
+        openapi_url="/openapi.json" if settings.docs_enabled else None,
     )
     db = Database(settings.database_url)
     if settings.auto_create_tables:
@@ -104,9 +109,31 @@ def create_app(
         expose_headers=["Retry-After"],
     )
     install_handlers(app)
-    for router in (auth.router, guest.router, users.router, games.router, misc.router):
-        app.include_router(router)
+    prefix = settings.api_prefix.rstrip("/")
+    for router in (auth.router, guest.router, users.router, games.router, misc.router, setup.router):
+        app.include_router(router, prefix=prefix)
+    if settings.serve_frontend:
+        mount_frontend(app, paths.frontend_dist(), prefix)
     return app
+
+
+def mount_frontend(app: FastAPI, dist: Path | None, api_prefix: str) -> None:
+    """Installed game: serve the built Nuxt page from the same local address as the API."""
+    if dist is None:
+        logging.getLogger("impostor").warning("SERVE_FRONTEND is on but no built page was found")
+        return
+    root = dist.resolve()
+    fallback = root / "200.html" if (root / "200.html").is_file() else root / "index.html"
+    api_root = api_prefix.strip("/")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def spa(full_path: str):  # type: ignore[no-untyped-def]
+        if api_root and (full_path == api_root or full_path.startswith(api_root + "/")):
+            return JSONResponse(error_body("not_found", "Not found."), status_code=404)
+        candidate = (root / full_path).resolve()
+        if full_path and candidate.is_file() and root in candidate.parents:
+            return FileResponse(candidate)
+        return FileResponse(fallback, headers={"Cache-Control": "no-store"})
 
 
 def get_app() -> FastAPI:

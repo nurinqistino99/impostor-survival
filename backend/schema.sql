@@ -1,9 +1,9 @@
 -- Impostor Survival - Airlock Escape
--- PostgreSQL schema. Same structure as migrations/versions/0001_initial.py.
+-- PostgreSQL schema. Same structure as Alembic head (0001 initial, 0002 game deadline, 0003 player_id trigger).
 --
 -- Use EITHER this file OR Alembic, not both:
 --   psql -U postgres -h 127.0.0.1 -d impostor_survival -f schema.sql
---   python -m alembic stamp head      (tells Alembic the schema is already at 0001)
+--   python -m alembic stamp head      (tells Alembic the schema is already at head)
 -- Safe to run again: every statement uses IF NOT EXISTS / ON CONFLICT.
 
 BEGIN;
@@ -73,6 +73,7 @@ CREATE TABLE IF NOT EXISTS games (
     selected_character  VARCHAR(32) NOT NULL,
     started_at          TIMESTAMP   NOT NULL,
     completed_at        TIMESTAMP,
+    deadline_at         TIMESTAMP,
     CONSTRAINT ck_games_exactly_one_owner CHECK (
         (user_id IS NULL AND guest_session_id IS NOT NULL) OR
         (user_id IS NOT NULL AND guest_session_id IS NULL)
@@ -144,6 +145,20 @@ CREATE TABLE IF NOT EXISTS rate_limit_counters (
     expires_at  TIMESTAMP    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_rate_limit_counters_expires_at ON rate_limit_counters (expires_at);
+
+-- a Player ID can never change
+CREATE OR REPLACE FUNCTION player_id_permanent() RETURNS trigger AS $$
+BEGIN
+    IF NEW.player_id <> OLD.player_id THEN
+        RAISE EXCEPTION 'player_id is permanent';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS trg_player_id_permanent ON player_profiles;
+CREATE TRIGGER trg_player_id_permanent
+    BEFORE UPDATE OF player_id ON player_profiles
+    FOR EACH ROW EXECUTE FUNCTION player_id_permanent();
 
 INSERT INTO achievements (code, name, description) VALUES
     ('first_escape',   'First Escape',   'Win your first game.'),
